@@ -45,7 +45,6 @@ export async function handbookModule(bot: Bot) {
 			}
 
 			console.log('Searching algolia for', [query]);
-			await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 			const data = await algolia.searchForHits<AlgoliaResult>({
 				requests: [
 					{
@@ -58,10 +57,13 @@ export async function handbookModule(bot: Bot) {
 			});
 			console.log('Algolia response:', data);
 			const hit = data.results[0].hits[0];
-			if (!hit)
-				return void (await interaction.editReply({
+			if (!hit) {
+				await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+				await interaction.editReply({
 					content: ':x: No results found for that query',
-				}));
+				});
+				return;
+			}
 			const hierarchyParts = [0, 1, 2, 3, 4, 5, 6]
 				.map(i => hit.hierarchy[`lvl${i}`])
 				.filter(x => x);
@@ -72,7 +74,7 @@ export async function handbookModule(bot: Bot) {
 					name: decode(hierarchyParts.slice(0, -1).join(' / ')),
 				})
 				.setURL(hit.url);
-			await interaction.editReply({ embeds: [embed] });
+			await interaction.reply({ embeds: [embed] });
 		},
 	});
 }

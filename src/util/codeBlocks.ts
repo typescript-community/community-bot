@@ -5,7 +5,7 @@ import { getReferencedMessage } from './getReferencedMessage.ts';
 const CODEBLOCK_REGEX = /```(?:ts|typescript|js|javascript)?\n([\s\S]+)```/;
 
 const PLAYGROUND_REGEX =
-	/<?(https?:\/\/(?:www\.)?(?:typescriptlang|staging-typescript)\.org\/(?:[a-z]{2,3}\/)?(?:play|dev\/bug-workbench)(?:\/index\.html)?\/?(\??(?:\w+=[^\s#&]*)?(?:\&\w+=[^\s#&]*)*)#code\/([\w\-%+_]+={0,4}))>?/;
+	/<?(https?:\/\/(?:www\.)?(?:typescriptlang|staging-typescript)\.org\/(?:[a-z]{2,3}\/)?(?:play|dev\/bug-workbench)(?:\/v2)?(?:\/index\.html)?\/?(\??(?:\w+=[^\s#&]*)?(?:\&\w+=[^\s#&]*)*)#code\/(v2\/)?([\w\-%+_]+={0,4}))>?/;
 
 export type PlaygroundLinkMatch = {
 	url: string;
@@ -14,16 +14,17 @@ export type PlaygroundLinkMatch = {
 	isWholeMatch: boolean;
 	/* Is the url wrapped in < > ? */
 	isEscaped: boolean;
+	isV2: boolean;
 };
 export function matchPlaygroundLink(
 	msg: string,
 ): PlaygroundLinkMatch | undefined {
 	const match = msg.match(PLAYGROUND_REGEX);
 	if (!match) return;
-	const [possiblyEscapedUrl, url, query, code] = match;
+	const [possiblyEscapedUrl, url, query, v2Part, code] = match;
 	const isWholeMatch = msg === possiblyEscapedUrl;
 	const isEscaped = possiblyEscapedUrl.length === url.length + 2;
-	return { url, query, code, isWholeMatch, isEscaped };
+	return { url, query, code, isWholeMatch, isEscaped, isV2: !!v2Part };
 }
 
 export async function findCode(message: Message, ignoreLinks = false) {

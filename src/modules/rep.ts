@@ -11,12 +11,6 @@ import { Rep } from '../entities/Rep.ts';
 import { sendPaginatedMessage } from '../util/sendPaginatedMessage.ts';
 import { Bot } from '../bot.ts';
 
-// The Chinese is outside the group on purpose, because CJK languages don't have word bounds. Therefore we only look for key characters
-
-const thanksRegex =
-	/* cspell:disable-next-line */
-	/\b(?:thank|thanks|thx|cheers|thanx|thnks|ty|tysm|tks|tkx|danke|merci|gracias|grazie|xiexie)\b|谢/i;
-
 const removedReactions = new Set();
 
 export function repModule(bot: Bot) {
@@ -37,28 +31,6 @@ export function repModule(bot: Bot) {
 			date: new Date().toISOString(),
 		}).save();
 	}
-
-	async function onThank(msg: Message, force = false) {
-		// Check for thanks messages
-		const isThanks = thanksRegex.test(msg.content);
-		if (msg.author.bot || (!isThanks && !force) || !msg.guild) return;
-
-		const mentionUsers = msg.mentions.users.filter(
-			user => user.id !== msg.member?.id && user.id !== client.user.id,
-		);
-		if (mentionUsers.size !== 1) return;
-
-		const recipient = mentionUsers.first()!;
-
-		await giveRep(msg, {
-			recipient: recipient.id,
-			initialGiver: msg.author.id,
-		});
-
-		await msg.react(repEmoji);
-	}
-
-	client.on('messageCreate', msg => onThank(msg));
 
 	client.on('messageReactionAdd', async (reaction, user) => {
 		if (

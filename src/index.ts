@@ -5,13 +5,11 @@ import { token } from './env.ts';
 import { hookLog } from './log.ts';
 
 import { autoroleModule } from './modules/autorole.ts';
-import { etcModule } from './modules/etc.ts';
 import { handbookModule } from './modules/handbook.ts';
-import { modModule } from './modules/mod.ts';
 import { playgroundModule } from './modules/playground.ts';
 import { repModule } from './modules/rep.ts';
 // import { twoslashModule } from './modules/twoslash.ts';
-import { snippetModule } from './modules/snippet.ts';
+// import { snippetModule } from './modules/snippet.ts';
 import { helpForumModule } from './modules/helpForum.ts';
 
 const client = new Client({
@@ -26,7 +24,6 @@ const client = new Client({
 	},
 	intents: [
 		GatewayIntentBits.Guilds,
-		GatewayIntentBits.GuildMessages,
 		GatewayIntentBits.GuildMessageReactions,
 		GatewayIntentBits.DirectMessages,
 	],
@@ -41,14 +38,12 @@ client.on('clientReady', async c => {
 
 	for (const mod of [
 		autoroleModule,
-		etcModule,
 		helpForumModule,
 		playgroundModule,
 		repModule,
 		// twoslashModule,
-		snippetModule,
+		// snippetModule,
 		handbookModule,
-		modModule,
 	]) {
 		await mod(bot);
 	}
