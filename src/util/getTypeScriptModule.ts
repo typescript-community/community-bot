@@ -1,9 +1,10 @@
 import fetch from 'npm-registry-fetch';
 import { promises as fs } from 'fs';
-import tar from 'tar';
+import * as tar from 'tar';
 import path from 'path';
 import os from 'os';
 import { once } from 'events';
+import { createRequire } from 'module';
 
 export type TypeScript = typeof import('typescript');
 
@@ -49,11 +50,14 @@ export async function getTypeScriptModule(
 		const tarballResponse = await fetch(tarballUrl);
 
 		await once(
-			tarballResponse.body.pipe(tar.extract({ cwd: directory })),
+			tarballResponse.body.pipe(
+				tar.extract({ cwd: directory }) as NodeJS.WritableStream,
+			),
 			'finish',
 		);
 
-		const ts: TypeScript = require(path.join(directory, 'package'));
+		const req = createRequire(import.meta.url);
+		const ts: TypeScript = req(path.join(directory, 'package'));
 
 		return ts;
 	})();

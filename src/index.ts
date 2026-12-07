@@ -1,19 +1,16 @@
 import { Client, GatewayIntentBits, Partials } from 'discord.js';
-import { Bot } from './bot';
-import { getDB } from './db';
-import { token } from './env';
-import { hookLog } from './log';
+import { Bot } from './bot.ts';
+import { getDB } from './db.ts';
+import { token } from './env.ts';
+import { hookLog } from './log.ts';
 
-import { autoroleModule } from './modules/autorole';
-import { etcModule } from './modules/etc';
-import { handbookModule } from './modules/handbook';
-import { helpModule } from './modules/help';
-import { modModule } from './modules/mod';
-import { playgroundModule } from './modules/playground';
-import { repModule } from './modules/rep';
-import { twoslashModule } from './modules/twoslash';
-import { snippetModule } from './modules/snippet';
-import { helpForumModule } from './modules/helpForum';
+import { autoroleModule } from './modules/autorole.ts';
+import { handbookModule } from './modules/handbook.ts';
+import { playgroundModule } from './modules/playground.ts';
+import { repModule } from './modules/rep.ts';
+// import { twoslashModule } from './modules/twoslash.ts';
+// import { snippetModule } from './modules/snippet.ts';
+import { helpForumModule } from './modules/helpForum.ts';
 
 const client = new Client({
 	partials: [
@@ -27,35 +24,30 @@ const client = new Client({
 	},
 	intents: [
 		GatewayIntentBits.Guilds,
-		GatewayIntentBits.GuildMessages,
-		GatewayIntentBits.GuildMembers,
 		GatewayIntentBits.GuildMessageReactions,
 		GatewayIntentBits.DirectMessages,
-		GatewayIntentBits.MessageContent,
 	],
 }).setMaxListeners(Infinity);
 
 getDB().then(() => client.login(token));
 
-client.on('ready', async () => {
-	const bot = new Bot(client);
-	console.log(`Logged in as ${client.user?.tag}`);
-	await hookLog(client);
+client.on('clientReady', async c => {
+	const bot = new Bot(c);
+	console.log(`Logged in as ${c.user.tag}`);
+	await hookLog(c);
 
 	for (const mod of [
 		autoroleModule,
-		etcModule,
 		helpForumModule,
 		playgroundModule,
 		repModule,
-		twoslashModule,
-		helpModule,
-		snippetModule,
+		// twoslashModule,
+		// snippetModule,
 		handbookModule,
-		modModule,
 	]) {
 		await mod(bot);
 	}
+	await bot.deployCommands();
 });
 
 client.on('error', error => {

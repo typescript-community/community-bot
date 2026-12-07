@@ -1,13 +1,13 @@
-FROM node:16.18.1-alpine
+FROM node:26
 WORKDIR /usr/src/app
 
-COPY yarn.lock ./
+COPY package-lock.json ./
 COPY package.json ./
 
-RUN yarn
+RUN npm install
 
 COPY . .
 
-RUN yarn build
+RUN npm run build
 
 CMD [ "node", "dist/index.js" ]

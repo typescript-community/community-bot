@@ -7,7 +7,7 @@ import {
 	User,
 } from 'discord.js';
 import { inspect } from 'util';
-import { logChannelId } from './env';
+import { logChannelId } from './env.ts';
 
 const logDebounceTime = 5000;
 const logMaxLength = 2000;
@@ -41,8 +41,8 @@ export async function hookLog(client: Client<true>) {
 		if (timeout) clearTimeout(timeout);
 		while (curLogText.length > logMaxLength) {
 			const initial =
-				curLogText.match(/^[^]{0,2000}\n/g)?.[0] ??
-				curLogText.slice(0, 2000);
+				curLogText.match(/^[^]{0,1800}\n/g)?.[0] ??
+				curLogText.slice(0, 1800);
 			curLogText = curLogText.slice(initial.length);
 			postCodeblock(initial);
 		}

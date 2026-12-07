@@ -1,5 +1,5 @@
-import { Bot } from '../bot';
-import { autorole, rolesChannelId } from '../env';
+import { Bot } from '../bot.ts';
+import { autorole, rolesChannelId } from '../env.ts';
 
 export async function autoroleModule({ client }: Bot) {
 	const channel = await client.channels.fetch(rolesChannelId);

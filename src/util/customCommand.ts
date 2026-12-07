@@ -1,10 +1,10 @@
 import { Message } from 'discord.js';
-import { Bot } from '../bot';
-import { prefixes } from '../env';
+import { Bot } from '../bot.ts';
+// import { prefixes } from '../env.ts'; GERRIT
 
 export async function splitCustomCommand(bot: Bot, msg: Message) {
 	const [commandPart, ...argParts] = msg.content.split(' ');
-	const matchingPrefix = prefixes.find(x => msg.content.startsWith(x));
+	const matchingPrefix = ['!'].find(x => msg.content.startsWith(x));
 	if (!matchingPrefix) return;
 	let command = commandPart.slice(matchingPrefix.length);
 	if (bot.getByTrigger(command)) return;
