@@ -4,22 +4,19 @@ import {
 	Message,
 	User,
 } from 'discord.js';
-import {
-	compressToEncodedURIComponent,
-	decompressFromEncodedURIComponent,
-} from 'lz-string';
+import lz from 'lz-string';
 import { format } from 'prettier';
 import { URLSearchParams } from 'url';
-import { TS_BLUE } from '../env';
+import { TS_BLUE } from '../env.ts';
 import {
 	makeCodeBlock,
 	matchPlaygroundLink,
 	PlaygroundLinkMatch,
-} from '../util/codeBlocks';
-import { LimitedSizeMap } from '../util/limitedSizeMap';
-import { addMessageOwnership, sendWithMessageOwnership } from '../util/send';
+} from '../util/codeBlocks.ts';
+import { LimitedSizeMap } from '../util/limitedSizeMap.ts';
+import { addMessageOwnership, sendWithMessageOwnership } from '../util/send.ts';
 import { fetch } from 'undici';
-import { Bot } from '../bot';
+import { Bot } from '../bot.ts';
 
 const PLAYGROUND_BASE = 'https://www.typescriptlang.org/play/#code/';
 const LINK_SHORTENER_ENDPOINT = 'https://tsplay.dev/api/short';
@@ -45,7 +42,9 @@ export async function playgroundModule(bot: Bot) {
 			console.log('Playground', code);
 
 			const embed = new EmbedBuilder()
-				.setURL(PLAYGROUND_BASE + compressToEncodedURIComponent(code))
+				.setURL(
+					PLAYGROUND_BASE + lz.compressToEncodedURIComponent(code),
+				)
 				.setTitle('View in Playground')
 				.setColor(TS_BLUE);
 			await interaction.reply({ embeds: [embed] });
@@ -122,7 +121,7 @@ async function createPlaygroundEmbed(
 		.setAuthor({ name: author.tag, iconURL: author.displayAvatarURL() })
 		.setURL(url);
 
-	const unzipped = decompressFromEncodedURIComponent(code);
+	const unzipped = lz.decompressFromEncodedURIComponent(code);
 	if (!unzipped) return embed;
 
 	// Without 'normalized' you can't get consistent lengths across platforms

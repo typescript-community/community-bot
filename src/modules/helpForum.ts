@@ -8,8 +8,8 @@ import {
 	MessageFlags,
 	ApplicationCommandOptionType,
 } from 'discord.js';
-import { Bot } from '../bot';
-import { HelpThread } from '../entities/HelpThread';
+import { Bot } from '../bot.ts';
+import { HelpThread } from '../entities/HelpThread.ts';
 import {
 	helpForumChannel,
 	helpForumOpenTagName,
@@ -20,7 +20,7 @@ import {
 	rolesChannelId,
 	timeBeforeHelperPing,
 	trustedRoleId,
-} from '../env';
+} from '../env.ts';
 
 const MAX_TAG_COUNT = 5;
 

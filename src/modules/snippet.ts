@@ -1,10 +1,10 @@
 import { EmbedBuilder, TextChannel, User } from 'discord.js';
-import { Snippet } from '../entities/Snippet';
-import { BLOCKQUOTE_GREY } from '../env';
-import { sendWithMessageOwnership } from '../util/send';
-import { getReferencedMessage } from '../util/getReferencedMessage';
-import { splitCustomCommand } from '../util/customCommand';
-import { Bot } from '../bot';
+import { Snippet } from '../entities/Snippet.ts';
+import { BLOCKQUOTE_GREY } from '../env.ts';
+import { sendWithMessageOwnership } from '../util/send.ts';
+import { getReferencedMessage } from '../util/getReferencedMessage.ts';
+import { splitCustomCommand } from '../util/customCommand.ts';
+import { Bot } from '../bot.ts';
 
 // https://stackoverflow.com/a/3809435
 const LINK_REGEX =
@@ -53,7 +53,7 @@ export function snippetModule(bot: Bot) {
 
 	bot.registerCommand({
 		description: 'Snippet: List snippets matching an optional filter',
-		aliases: ['listSnippets', 'snippets', 'snips'],
+		aliases: ['list-snippets', 'snippets', 'snips'],
 		async listener(msg, specifier) {
 			const limit = 20;
 			const matches = await interpretSpecifier(
@@ -88,7 +88,7 @@ export function snippetModule(bot: Bot) {
 
 	bot.registerCommand({
 		description: 'Snippet: Create or edit a snippet',
-		aliases: ['snip', 'snippet', 'createSnippet'],
+		aliases: ['snip', 'snippet', 'create-snippet'],
 		async listener(msg, content) {
 			if (!msg.member) return;
 
@@ -209,7 +209,7 @@ export function snippetModule(bot: Bot) {
 
 	bot.registerCommand({
 		description: 'Snippet: Delete a snippet you own',
-		aliases: ['deleteSnip'],
+		aliases: ['delete-snip'],
 		async listener(msg, id) {
 			if (!msg.member) return;
 			const snippet = await Snippet.findOneBy({ id });

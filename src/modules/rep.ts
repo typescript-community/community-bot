@@ -5,11 +5,11 @@ import {
 	MessageFlags,
 	ThumbnailBuilder,
 } from 'discord.js';
-import { repEmoji, TS_BLUE } from '../env';
+import { repEmoji, TS_BLUE } from '../env.ts';
 
-import { Rep } from '../entities/Rep';
-import { sendPaginatedMessage } from '../util/sendPaginatedMessage';
-import { Bot } from '../bot';
+import { Rep } from '../entities/Rep.ts';
+import { sendPaginatedMessage } from '../util/sendPaginatedMessage.ts';
+import { Bot } from '../bot.ts';
 
 // The Chinese is outside the group on purpose, because CJK languages don't have word bounds. Therefore we only look for key characters
 

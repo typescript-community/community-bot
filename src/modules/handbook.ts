@@ -4,9 +4,9 @@ import {
 	MessageFlags,
 } from 'discord.js';
 import { liteClient as algoliasearch } from 'algoliasearch/lite';
-import { TS_BLUE } from '../env';
+import { TS_BLUE } from '../env.ts';
 import { decode } from 'html-entities';
-import { Bot } from '../bot';
+import { Bot } from '../bot.ts';
 
 const ALGOLIA_APP_ID = 'BGCDYOIYZ5';
 const ALGOLIA_API_KEY = '37ee06fa68db6aef451a490df6df7c60';

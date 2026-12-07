@@ -10,8 +10,8 @@ import {
 	MessageFlags,
 	TextChannel,
 } from 'discord.js';
-import { Bot } from '../bot';
-import { suggestionsChannelId } from '../env';
+import { Bot } from '../bot.ts';
+import { suggestionsChannelId } from '../env.ts';
 
 const defaultPollEmojis = ['✅', '❌', '🤷'];
 

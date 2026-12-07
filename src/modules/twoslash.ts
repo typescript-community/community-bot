@@ -7,13 +7,16 @@ import {
 	MessageFlags,
 } from 'discord.js';
 import { twoslasher, TwoSlashReturn } from '@typescript/twoslash';
-import { makeCodeBlock, findCode } from '../util/codeBlocks';
-import { sendWithMessageOwnership } from '../util/send';
-import { getTypeScriptModule, TypeScript } from '../util/getTypeScriptModule';
-import { Bot } from '../bot';
+import { makeCodeBlock, findCode } from '../util/codeBlocks.ts';
+import { sendWithMessageOwnership } from '../util/send.ts';
+import {
+	getTypeScriptModule,
+	TypeScript,
+} from '../util/getTypeScriptModule.ts';
+import { Bot } from '../bot.ts';
 
 // Preload typescript@latest
-getTypeScriptModule('latest');
+getTypeScriptModule('6.0.2');
 
 function getDefaultCompilerOptions(tsModule: typeof import('typescript')) {
 	// TypeScript as of 6.0 has sane defaults for everything
@@ -59,14 +62,14 @@ export function twoslashModule(bot: Bot) {
 		},
 	});
 
-	bot.registerCommand({
-		aliases: ['Twoslash'],
-		description: '',
-		type: ApplicationCommandType.Message,
-		async listener(interaction) {
-			await twoslash(interaction, 'latest');
-		},
-	});
+	// bot.registerCommand({
+	// 	aliases: ['Twoslash'],
+	// 	description: '',
+	// 	type: ApplicationCommandType.Message,
+	// 	async listener(interaction) {
+	// 		await twoslash(interaction, 'latest');
+	// 	},
+	// });
 
 	bot.client.on('messageCreate', async msg => {
 		const match = msg.content.match(
@@ -76,7 +79,7 @@ export function twoslashModule(bot: Bot) {
 			await twoslashBlock(
 				msg,
 				match[1],
-				(await getTypeScriptModule('latest'))!,
+				(await getTypeScriptModule('6.0.2'))!,
 			);
 			await msg.delete();
 		}

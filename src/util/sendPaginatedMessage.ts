@@ -8,7 +8,7 @@ import {
 	TextDisplayBuilder,
 	resolveColor,
 } from 'discord.js';
-import { TS_BLUE } from '../env';
+import { TS_BLUE } from '../env.ts';
 
 const emojis = {
 	back: '◀',

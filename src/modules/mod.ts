@@ -1,6 +1,6 @@
 import { Message, Snowflake, User } from 'discord.js';
-import { Bot } from '../bot';
-import { rulesChannelId } from '../env';
+import { Bot } from '../bot.ts';
+import { rulesChannelId } from '../env.ts';
 
 // Most job posts are in this format:
 // > [FOR HIRE][REMOTE][SOMETHING ELSE]

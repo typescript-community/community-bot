@@ -5,11 +5,10 @@ import {
 	ChatInputCommandInteraction,
 	ApplicationCommandOptionData,
 	Interaction,
-	Collection,
 	ApplicationCommandType,
 	PermissionFlagsBits,
 } from 'discord.js';
-import { botAdmins, trustedRoleId } from './env';
+import { botAdmins, trustedRoleId } from './env.ts';
 
 export interface CommandRegistration<Type extends ApplicationCommandType> {
 	aliases: string[];
@@ -32,9 +31,11 @@ type Command =
 	| InternalCommand<ApplicationCommandType.Message>;
 
 export class Bot {
-	commands = new Collection<string, Command>();
+	commands: Command[] = [];
+	client: Client<true>;
 
-	constructor(public client: Client<true>) {
+	constructor(client: Client<true>) {
+		this.client = client;
 		client.on('interactionCreate', interaction => {
 			if (interaction.isChatInputCommand()) {
 				const command = this.getByTrigger(interaction.commandName);
@@ -57,49 +58,43 @@ export class Bot {
 			| CommandRegistration<ApplicationCommandType.ChatInput>
 			| CommandRegistration<ApplicationCommandType.Message>,
 	) {
-		const command: Command = {
+		this.commands.push({
 			...registration,
 			admin: false,
-		};
-		for (const a of command.aliases) {
-			this.commands.set(a, command);
-		}
+		});
 	}
 
 	registerAdminCommand(
 		registration: CommandRegistration<ApplicationCommandType.ChatInput>,
 	) {
-		const command: Command = {
+		this.commands.push({
 			...registration,
 			admin: true,
-		};
-		for (const a of command.aliases) {
-			this.commands.set(a, command);
-		}
+		});
 	}
 
 	async deployCommands() {
 		await this.client.application.commands.set(
 			this.commands
 				.filter(cmd => !cmd.admin)
-				.map(cmd => ({ name: cmd.aliases[0], ...cmd })),
+				.flatMap(cmd => cmd.aliases.map(name => ({ name, ...cmd }))),
 		);
-		await this.client.guilds.cache
-			.first()
-			?.commands.set(
-				this.commands
-					.filter(cmd => cmd.admin)
-					.map(cmd => ({
-						name: cmd.aliases[0],
+		await this.client.guilds.cache.first()?.commands.set(
+			this.commands
+				.filter(cmd => cmd.admin)
+				.flatMap(cmd =>
+					cmd.aliases.map(name => ({
+						name,
 						...cmd,
 						defaultMemberPermissions:
 							PermissionFlagsBits.Administrator,
 					})),
-			);
+				),
+		);
 	}
 
 	getByTrigger(trigger: string): Command | undefined {
-		return this.commands.get(trigger);
+		return this.commands.find(cmd => cmd.aliases.includes(trigger));
 	}
 
 	isMod(member: GuildMember | null) {

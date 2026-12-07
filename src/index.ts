@@ -1,19 +1,18 @@
 import { Client, GatewayIntentBits, Partials } from 'discord.js';
-import { Bot } from './bot';
-import { getDB } from './db';
-import { token } from './env';
-import { hookLog } from './log';
+import { Bot } from './bot.ts';
+import { getDB } from './db.ts';
+import { token } from './env.ts';
+import { hookLog } from './log.ts';
 
-import { autoroleModule } from './modules/autorole';
-import { etcModule } from './modules/etc';
-import { handbookModule } from './modules/handbook';
-import { helpModule } from './modules/help';
-import { modModule } from './modules/mod';
-import { playgroundModule } from './modules/playground';
-import { repModule } from './modules/rep';
-import { twoslashModule } from './modules/twoslash';
-import { snippetModule } from './modules/snippet';
-import { helpForumModule } from './modules/helpForum';
+import { autoroleModule } from './modules/autorole.ts';
+import { etcModule } from './modules/etc.ts';
+import { handbookModule } from './modules/handbook.ts';
+import { modModule } from './modules/mod.ts';
+import { playgroundModule } from './modules/playground.ts';
+import { repModule } from './modules/rep.ts';
+// import { twoslashModule } from './modules/twoslash.ts';
+import { snippetModule } from './modules/snippet.ts';
+import { helpForumModule } from './modules/helpForum.ts';
 
 const client = new Client({
 	partials: [
@@ -35,7 +34,7 @@ const client = new Client({
 
 getDB().then(() => client.login(token));
 
-client.on('ready', async c => {
+client.on('clientReady', async c => {
 	const bot = new Bot(c);
 	console.log(`Logged in as ${c.user.tag}`);
 	await hookLog(c);
@@ -46,8 +45,7 @@ client.on('ready', async c => {
 		helpForumModule,
 		playgroundModule,
 		repModule,
-		twoslashModule,
-		helpModule,
+		// twoslashModule,
 		snippetModule,
 		handbookModule,
 		modModule,

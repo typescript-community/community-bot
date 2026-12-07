@@ -14,7 +14,7 @@ export class LimitedSizeMap<K, V> extends Map<K, V> implements Map<K, V> {
 
 		if (this.size > this._maxSize) {
 			// Keys returns an iterable in insertion order, so this removes the oldest entry from the map.
-			this.delete(this.keys().next().value);
+			this.delete(this.keys().next().value!);
 		}
 
 		return this;

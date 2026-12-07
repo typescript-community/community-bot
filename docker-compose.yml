@@ -1,10 +1,9 @@
 # Development compose file
-version: '3'
 
 services:
     bot:
-        image: node:16
-        command: yarn start
+        image: node:26
+        command: npm run start
         depends_on:
             - postgres
         volumes:
