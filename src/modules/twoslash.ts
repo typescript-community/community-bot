@@ -1,6 +1,5 @@
 import {
 	ApplicationCommandOptionType,
-	ApplicationCommandType,
 	ChatInputCommandInteraction,
 	Message,
 	MessageContextMenuCommandInteraction,

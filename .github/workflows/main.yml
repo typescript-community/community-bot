@@ -13,10 +13,10 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v1
-            - name: install node v16
+            - name: install node v26
               uses: actions/setup-node@v1
               with:
-                  node-version: 16
+                  node-version: 26
 
             - name: install
               run: npm install
