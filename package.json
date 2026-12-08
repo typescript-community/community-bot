@@ -5,7 +5,7 @@
 	"main": "dist/index.js",
 	"type": "module",
 	"dependencies": {
-		"@typescript/twoslash": "^3.2.12",
+		"@typescript/twoslash": "^3.2.14",
 		"algoliasearch": "^5.60.0",
 		"discord.js": "^14.27.0",
 		"dotenv-safe": "^9.1.0",
@@ -26,7 +26,7 @@
 		"husky": "^9.1.7",
 		"pretty-quick": "^4.2.2",
 		"tsx": "^4.23.15",
-		"typescript": "^7.0.2"
+		"typescript": "^6.0.3"
 	},
 	"scripts": {
 		"start": "tsx --watch src/index.ts",

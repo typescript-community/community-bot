@@ -8,8 +8,8 @@ import { autoroleModule } from './modules/autorole.ts';
 import { handbookModule } from './modules/handbook.ts';
 import { playgroundModule } from './modules/playground.ts';
 import { repModule } from './modules/rep.ts';
-// import { twoslashModule } from './modules/twoslash.ts';
-// import { snippetModule } from './modules/snippet.ts';
+import { twoslashModule } from './modules/twoslash.ts';
+import { snippetModule } from './modules/snippet.ts';
 import { helpForumModule } from './modules/helpForum.ts';
 
 const client = new Client({
@@ -27,7 +27,7 @@ const client = new Client({
 		GatewayIntentBits.GuildMessageReactions,
 		GatewayIntentBits.DirectMessages,
 	],
-}).setMaxListeners(Infinity);
+});
 
 getDB().then(() => client.login(token));
 
@@ -41,8 +41,8 @@ client.on('clientReady', async c => {
 		helpForumModule,
 		playgroundModule,
 		repModule,
-		// twoslashModule,
-		// snippetModule,
+		twoslashModule,
+		snippetModule,
 		handbookModule,
 	]) {
 		await mod(bot);

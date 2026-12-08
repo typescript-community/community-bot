@@ -1,18 +1,19 @@
 import {
 	ApplicationCommandOptionType,
+	ApplicationCommandType,
 	ChatInputCommandInteraction,
-	Message,
+	ComponentType,
 	MessageContextMenuCommandInteraction,
 	MessageFlags,
 } from 'discord.js';
 import { twoslasher, TwoSlashReturn } from '@typescript/twoslash';
 import { makeCodeBlock, findCode } from '../util/codeBlocks.ts';
-import { sendWithMessageOwnership } from '../util/send.ts';
 import {
 	getTypeScriptModule,
 	TypeScript,
 } from '../util/getTypeScriptModule.ts';
 import { Bot } from '../bot.ts';
+import { ScriptTarget } from 'typescript';
 
 // Preload typescript@latest
 getTypeScriptModule('6.0.2');
@@ -24,7 +25,7 @@ function getDefaultCompilerOptions(tsModule: typeof import('typescript')) {
 	}
 
 	return {
-		target: 'esnext',
+		target: ScriptTarget.ES2015,
 	};
 }
 
@@ -35,13 +36,21 @@ function redactNoErrorTruncation(code: string) {
 
 export function twoslashModule(bot: Bot) {
 	bot.registerCommand({
+		type: ApplicationCommandType.ChatInput,
 		description:
-			'Twoslash: Run twoslash on the latest codeblock, optionally returning the quick infos of specified symbols. You can use ts@4.8.3 or ts@next to run a specific version.',
-		aliases: ['twoslash', 'ts'],
+			'Run twoslash on the latest codeblock, optionally returning the quick infos of specified symbols.',
+		name: 'twoslash',
 		options: [
 			{
+				name: 'code',
+				description: 'The typescript code to run twoslasg on',
+				type: ApplicationCommandOptionType.String,
+				required: true,
+			},
+			{
 				name: 'version',
-				description: 'Typescript version to use',
+				description:
+					'Typescript version to use. You can use ts@4.8.3 or ts@next to run a specific version.',
 				type: ApplicationCommandOptionType.String,
 				required: false,
 			},
@@ -55,39 +64,25 @@ export function twoslashModule(bot: Bot) {
 		async listener(interaction) {
 			await twoslash(
 				interaction,
-				interaction.options.getString('version') ?? 'latest',
+				interaction.options.getString('version') ?? '6.0.3',
 				interaction.options.getString('symbol'),
 			);
 		},
 	});
 
-	// bot.registerCommand({
-	// 	aliases: ['Twoslash'],
-	// 	description: '',
-	// 	type: ApplicationCommandType.Message,
-	// 	async listener(interaction) {
-	// 		await twoslash(interaction, 'latest');
-	// 	},
-	// });
-
-	bot.client.on('messageCreate', async msg => {
-		const match = msg.content.match(
-			/^```(?:ts |typescript )?twoslash\n([\s\S]+)```$/im,
-		);
-		if (!msg.author.bot && match) {
-			await twoslashBlock(
-				msg,
-				match[1],
-				(await getTypeScriptModule('6.0.2'))!,
-			);
-			await msg.delete();
-		}
+	bot.registerCommand({
+		name: 'Twoslash',
+		type: ApplicationCommandType.Message,
+		async listener(interaction) {
+			await twoslash(interaction, '6.0.3');
+		},
 	});
 }
 
 async function twoslash(
 	interaction:
-		ChatInputCommandInteraction | MessageContextMenuCommandInteraction,
+		| ChatInputCommandInteraction<'cached'>
+		| MessageContextMenuCommandInteraction<'cached'>,
 	version: string,
 	symbol?: string | null,
 ) {
@@ -105,7 +100,7 @@ async function twoslash(
 
 	if (!code)
 		return await interaction.reply({
-			content: `:warning: could not find any TypeScript codeblocks in the past 10 messages`,
+			content: `:warning: could not find any TypeScript codeblocks in the message`,
 			flags: MessageFlags.Ephemeral,
 		});
 
@@ -160,13 +155,12 @@ async function twoslash(
 }
 
 async function twoslashBlock(
-	msgOrInt:
-		| Message
-		| ChatInputCommandInteraction
-		| MessageContextMenuCommandInteraction,
+	interaction:
+		ChatInputCommandInteraction | MessageContextMenuCommandInteraction,
 	code: string,
 	tsModule: TypeScript,
 ) {
+	await interaction.deferReply();
 	let ret: TwoSlashReturn;
 	try {
 		ret = twoslasher(redactNoErrorTruncation(code), 'ts', {
@@ -179,9 +173,7 @@ async function twoslashBlock(
 		});
 	} catch (e) {
 		if (!(e instanceof Error)) throw e;
-		if (msgOrInt instanceof Message)
-			return await sendWithMessageOwnership(msgOrInt, `:x: ${e.message}`);
-		return await msgOrInt.editReply(`:x: ${e.message}`);
+		return await interaction.editReply(`:x: ${e.message}`);
 	}
 
 	const resultLines: string[] = [];
@@ -259,7 +251,14 @@ async function twoslashBlock(
 	});
 
 	const output = resultLines.join('\n');
-	if (msgOrInt instanceof Message)
-		return sendWithMessageOwnership(msgOrInt, makeCodeBlock(output) + '\n');
-	return await msgOrInt.editReply(makeCodeBlock(output) + '\n');
+	// Components V2 allow up to 4k characters, instead of only 2k in regular message
+	return await interaction.editReply({
+		components: [
+			{
+				type: ComponentType.TextDisplay,
+				content: makeCodeBlock(output) + '\n',
+			},
+		],
+		flags: MessageFlags.IsComponentsV2,
+	});
 }

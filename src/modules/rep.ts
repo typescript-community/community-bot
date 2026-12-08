@@ -4,6 +4,7 @@ import {
 	ApplicationCommandOptionType,
 	MessageFlags,
 	ThumbnailBuilder,
+	ApplicationCommandType,
 } from 'discord.js';
 import { repEmoji, TS_BLUE } from '../env.ts';
 
@@ -123,7 +124,8 @@ export function repModule(bot: Bot) {
 	});
 
 	bot.registerCommand({
-		aliases: ['rep'],
+		type: ApplicationCommandType.ChatInput,
+		name: 'rep',
 		description: 'Reputation: Give a different user some reputation points',
 		options: [
 			{
@@ -154,7 +156,8 @@ export function repModule(bot: Bot) {
 	});
 
 	bot.registerCommand({
-		aliases: ['history'],
+		type: ApplicationCommandType.ChatInput,
+		name: 'history',
 		description: "Reputation: View a user's reputation history",
 		options: [
 			{
@@ -210,7 +213,8 @@ export function repModule(bot: Bot) {
 	});
 
 	bot.registerCommand({
-		aliases: ['leaderboard', 'lb'],
+		type: ApplicationCommandType.ChatInput,
+		name: 'leaderboard',
 		description: 'Reputation: See who has the most reputation',
 		options: [
 			{
