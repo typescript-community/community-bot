@@ -1,5 +1,6 @@
 import {
 	ApplicationCommandOptionType,
+	ApplicationCommandType,
 	EmbedBuilder,
 	MessageFlags,
 } from 'discord.js';
@@ -26,7 +27,8 @@ const HANDBOOK_EMBED = new EmbedBuilder()
 
 export async function handbookModule(bot: Bot) {
 	bot.registerCommand({
-		aliases: ['handbook', 'hb'],
+		type: ApplicationCommandType.ChatInput,
+		name: 'handbook',
 		description: 'Search the TypeScript Handbook',
 		options: [
 			{
@@ -38,10 +40,11 @@ export async function handbookModule(bot: Bot) {
 		async listener(interaction) {
 			const query = interaction.options.getString('query');
 			if (!query) {
-				return void (await interaction.reply({
+				await interaction.reply({
 					embeds: [HANDBOOK_EMBED],
 					flags: MessageFlags.Ephemeral,
-				}));
+				});
+				return;
 			}
 
 			console.log('Searching algolia for', [query]);
@@ -58,9 +61,9 @@ export async function handbookModule(bot: Bot) {
 			console.log('Algolia response:', data);
 			const hit = data.results[0].hits[0];
 			if (!hit) {
-				await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-				await interaction.editReply({
+				await interaction.reply({
 					content: ':x: No results found for that query',
+					flags: MessageFlags.Ephemeral,
 				});
 				return;
 			}

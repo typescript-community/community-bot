@@ -1,4 +1,8 @@
-import { ApplicationCommandOptionType, EmbedBuilder } from 'discord.js';
+import {
+	ApplicationCommandOptionType,
+	ApplicationCommandType,
+	EmbedBuilder,
+} from 'discord.js';
 import lz from 'lz-string';
 import { TS_BLUE } from '../env.ts';
 import { matchPlaygroundLink } from '../util/codeBlocks.ts';
@@ -9,7 +13,8 @@ const PLAYGROUND_BASE_V2 = 'https://www.typescriptlang.org/play/v2/#code/';
 
 export async function playgroundModule(bot: Bot) {
 	bot.registerCommand({
-		aliases: ['playground', 'pg'],
+		type: ApplicationCommandType.ChatInput,
+		name: 'playground',
 		description: 'Shorten a TypeScript playground link',
 		options: [
 			{

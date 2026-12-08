@@ -7,6 +7,7 @@ import {
 	ChatInputCommandInteraction,
 	MessageFlags,
 	ApplicationCommandOptionType,
+	ApplicationCommandType,
 } from 'discord.js';
 import { Bot } from '../bot.ts';
 import { HelpThread } from '../entities/HelpThread.ts';
@@ -122,7 +123,8 @@ export async function helpForumModule(bot: Bot) {
 	});
 
 	bot.registerCommand({
-		aliases: ['helper', 'helpers'],
+		type: ApplicationCommandType.ChatInput,
+		name: 'helper',
 		description: 'Help System: Ping the @Helper role from a help post',
 		options: [
 			{
@@ -202,18 +204,20 @@ export async function helpForumModule(bot: Bot) {
 	});
 
 	bot.registerCommand({
-		aliases: ['resolved', 'resolve', 'close', 'closed', 'done', 'solved'],
+		type: ApplicationCommandType.ChatInput,
+		name: 'resolved',
 		description: 'Help System: Mark a post as resolved',
-		async listener(msg) {
-			changeStatus(msg, true);
+		async listener(interaction) {
+			changeStatus(interaction, true);
 		},
 	});
 
 	bot.registerCommand({
-		aliases: ['reopen', 'open', 'unresolved', 'unresolve'],
+		type: ApplicationCommandType.ChatInput,
+		name: 'reopen',
 		description: 'Help System: Reopen a resolved post',
-		async listener(msg) {
-			changeStatus(msg, false);
+		async listener(interaction) {
+			changeStatus(interaction, false);
 		},
 	});
 
@@ -276,7 +280,8 @@ export async function helpForumModule(bot: Bot) {
 	}
 
 	bot.registerAdminCommand({
-		aliases: ['htgh'],
+		type: ApplicationCommandType.ChatInput,
+		name: 'htgh',
 		description:
 			'Refresh guidelines in howToGetHelp and howToGiveHelp channel',
 		async listener(interaction) {

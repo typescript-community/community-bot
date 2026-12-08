@@ -1,27 +1,166 @@
-import { EmbedBuilder, User } from 'discord.js';
+import {
+	ApplicationCommandOptionType,
+	ApplicationCommandType,
+	ChatInputCommandInteraction,
+	ComponentType,
+	EmbedBuilder,
+	Message,
+	MessageFlags,
+	ModalSubmitInteraction,
+	PermissionFlagsBits,
+	TextInputStyle,
+	User,
+} from 'discord.js';
 import { Snippet } from '../entities/Snippet.ts';
-// import { BLOCKQUOTE_GREY } from '../env.ts';
-import { sendWithMessageOwnership } from '../util/send.ts';
-// import { getReferencedMessage } from '../util/getReferencedMessage.ts';
-import { splitCustomCommand } from '../util/customCommand.ts';
+import { BLOCKQUOTE_GREY } from '../env.ts';
 import { Bot } from '../bot.ts';
 
 // // https://stackoverflow.com/a/3809435
-// const LINK_REGEX =
-// 	/https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)/;
-
-// const DISCORD_MESSAGE_LINK_REGEX_ANCHORED =
-// 	/^https:\/\/discord.com\/channels\/(\d+)\/(\d+)\/(\d+)$/;
+const LINK_REGEX =
+	/https?:\/\/(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)/;
 
 export function snippetModule(bot: Bot) {
-	bot.client.on('messageCreate', async msg => {
-		const commandData = await splitCustomCommand(bot, msg);
-		if (!commandData) return;
-		const { command } = commandData;
+	bot.registerCommand({
+		type: ApplicationCommandType.ChatInput,
+		description: 'Snippet',
+		name: 'snippet',
+		options: [
+			{
+				type: ApplicationCommandOptionType.Subcommand,
+				name: 'use',
+				description: 'Use a snippet',
+				options: [
+					{
+						type: ApplicationCommandOptionType.String,
+						name: 'id',
+						description: 'The id of the snippet to use',
+						autocomplete: true,
+						required: true,
+					},
+				],
+			},
+			{
+				type: ApplicationCommandOptionType.Subcommand,
+				name: 'delete',
+				description: 'Delete a snippet you own',
+				options: [
+					{
+						type: ApplicationCommandOptionType.String,
+						name: 'id',
+						description: 'The id of the snippet to delete',
+						autocomplete: true,
+						required: true,
+					},
+				],
+			},
+		],
+		async autocomplete(interaction) {
+			const focusedOption = interaction.options.getFocused(true);
+			if (focusedOption.name === 'id') {
+				const matches = await interpretSpecifier(
+					interaction.user,
+					`%${focusedOption.value}%`,
+					25,
+				);
+
+				await interaction.respond(
+					matches.map(snippet => ({
+						name: `${snippet.id} (${snippet.uses} uses)`,
+						value: snippet.id,
+					})),
+				);
+			}
+		},
+		async listener(interaction) {
+			switch (interaction.options.getSubcommand(true)) {
+				case 'delete':
+					return deleteSnippet(interaction);
+				case 'use':
+					return useSnippet(interaction);
+			}
+		},
+	});
+
+	bot.registerCommand({
+		type: ApplicationCommandType.Message,
+		name: 'Create Snippet',
+		async listener(interaction) {
+			await interaction.showModal({
+				title: 'Set a name for the snippet',
+				customId: `modal-${interaction.id}`,
+				components: [
+					{
+						type: ComponentType.Label,
+						label: "The snippet's id",
+						// @ts-expect-error discord.js has wrong types for label
+						component: {
+							type: ComponentType.TextInput,
+							customId: 'id',
+							style: TextInputStyle.Short,
+							minLength: 1,
+						},
+					},
+				],
+			});
+			try {
+				const modalInteraction = await interaction.awaitModalSubmit({
+					filter: int => int.customId === `modal-${interaction.id}`,
+					time: 60_000,
+				});
+				await create(
+					interaction.targetMessage,
+					modalInteraction,
+					false,
+				);
+			} catch (err) {
+				// Modal was aborted, ignore
+			}
+		},
+	});
+
+	bot.registerCommand({
+		type: ApplicationCommandType.Message,
+		name: 'Create Global Snippet',
+		defaultMemberPermissions: PermissionFlagsBits.ManageMessages,
+		async listener(interaction) {
+			await interaction.showModal({
+				title: 'Set a name for the snippet',
+				customId: `modal-${interaction.id}`,
+				components: [
+					{
+						type: ComponentType.Label,
+						label: "The snippet's id",
+						// @ts-expect-error discord.js has wrong types for label
+						component: {
+							type: ComponentType.TextInput,
+							customId: 'id',
+							style: TextInputStyle.Short,
+							minLength: 1,
+						},
+					},
+				],
+			});
+			try {
+				const modalInteraction = await interaction.awaitModalSubmit({
+					filter: int => int.customId === `modal-${interaction.id}`,
+					time: 60_000,
+				});
+				await create(interaction.targetMessage, modalInteraction, true);
+			} catch (err) {
+				// Modal was aborted, ignore
+			}
+		},
+	});
+
+	async function useSnippet(
+		interaction: ChatInputCommandInteraction<'cached'>,
+	) {
+		await interaction.deferReply();
+		const command = interaction.options.getString('id', true);
 
 		if (command.includes('*') && !command.includes(':')) return;
 
-		const [match] = await interpretSpecifier(msg.author, command, 1);
+		const [match] = await interpretSpecifier(interaction.user, command, 1);
 
 		if (!match) return;
 
@@ -29,10 +168,9 @@ export function snippetModule(bot: Bot) {
 		const snippet = (await Snippet.findOneBy({ id: match.id }))!;
 
 		await addSnippetUses(match.id);
-		const onDelete = () => addSnippetUses(match.id, -1);
 
 		if (snippet.content) {
-			await sendWithMessageOwnership(msg, snippet.content, onDelete);
+			await interaction.editReply(snippet.content);
 			return;
 		}
 
@@ -48,202 +186,111 @@ export function snippetModule(bot: Bot) {
 				iconURL: owner.displayAvatarURL(),
 			});
 		if (snippet.image) embed.setImage(snippet.image);
-		await sendWithMessageOwnership(msg, { embeds: [embed] }, onDelete);
-	});
+		await interaction.editReply({ embeds: [embed] });
+	}
 
-	// bot.registerCommand({
-	// 	description: 'Snippet: List snippets matching an optional filter',
-	// 	aliases: ['list-snippets', 'snippets', 'snips'],
-	// 	async listener(msg, specifier) {
-	// 		const limit = 20;
-	// 		const matches = await interpretSpecifier(
-	// 			msg.author,
-	// 			specifier || '*',
-	// 			limit + 1,
-	// 		);
-	// 		await sendWithMessageOwnership(msg, {
-	// 			embeds: [
-	// 				new EmbedBuilder()
-	// 					.setColor(BLOCKQUOTE_GREY)
-	// 					.setTitle(
-	// 						`${
-	// 							matches.length > limit
-	// 								? `${limit}+`
-	// 								: matches.length
-	// 						} Matches Found`,
-	// 					)
-	// 					.setDescription(
-	// 						matches
-	// 							.slice(0, limit)
-	// 							.map(
-	// 								s =>
-	// 									`- \`${s.id}\` with **${s.uses}** uses`,
-	// 							)
-	// 							.join('\n'),
-	// 					),
-	// 			],
-	// 		});
-	// 	},
-	// });
+	async function create(
+		sourceMessage: Message<true>,
+		interaction: ModalSubmitInteraction<'cached'>,
+		global: boolean,
+	) {
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		const name = interaction.fields.getTextInputValue('id');
 
-	// bot.registerCommand({
-	// 	description: 'Snippet: Create or edit a snippet',
-	// 	aliases: ['snip', 'snippet', 'create-snippet'],
-	// 	async listener(msg, content) {
-	// 		if (!msg.member) return;
+		const id = global
+			? `${sanitizeIdPart(name)}`
+			: `${sanitizeIdPart(interaction.user.username)}:${sanitizeIdPart(
+					name,
+				)}`;
+		const existingSnippet = await Snippet.findOneBy({ id });
 
-	// 		const [name, ...parts] = content.split(' ');
-	// 		const source = parts.join(' ');
+		if (
+			!bot.isMod(interaction.member) &&
+			existingSnippet &&
+			existingSnippet.owner !== interaction.user.id
+		) {
+			await interaction.editReply(
+				":x: Cannot edit another user's snippet",
+			);
+			return;
+		}
 
-	// 		const linkedMessage = await getMessageFromLink(source);
+		const title = `\`${id}\`: `;
+		const base = {
+			id,
+			uses: existingSnippet?.uses ?? 0,
+			owner: interaction.user.id,
+			title,
+		};
+		let data: Partial<Snippet> | undefined;
 
-	// 		if (!name) {
-	// 			return await sendWithMessageOwnership(
-	// 				msg,
-	// 				':x: You have to supply a name for the command',
-	// 			);
-	// 		}
+		const description = sourceMessage.content;
+		const referencedEmbed = sourceMessage.embeds[0];
 
-	// 		const id = name.startsWith('!')
-	// 			? `${sanitizeIdPart(name.slice(1))}`
-	// 			: `${sanitizeIdPart(msg.author.username)}:${sanitizeIdPart(
-	// 					name,
-	// 				)}`;
-	// 		const existingSnippet = await Snippet.findOneBy({ id });
+		if (LINK_REGEX.exec(description)?.[0] === description)
+			data = {
+				...base,
+				content: description,
+			};
+		else if (description)
+			data = {
+				...base,
+				description,
+				color: parseInt(BLOCKQUOTE_GREY.slice(1), 16),
+			};
+		else if (referencedEmbed)
+			data = {
+				...base,
+				title: title + (referencedEmbed.title || ''),
+				description: referencedEmbed.description!,
+				color: referencedEmbed.color!,
+				image: referencedEmbed.image?.url,
+				url: referencedEmbed.url!,
+			};
 
-	// 		if (!id.includes(':') && !bot.isMod(msg.member))
-	// 			return await sendWithMessageOwnership(
-	// 				msg,
-	// 				":x: You don't have permission to create a global snippet",
-	// 			);
+		if (!data) {
+			await interaction.editReply(
+				':x: Cannot generate a snippet from that message',
+			);
+			return;
+		}
 
-	// 		if (
-	// 			!bot.isMod(msg.member) &&
-	// 			existingSnippet &&
-	// 			existingSnippet.owner !== msg.author.id
-	// 		)
-	// 			return await sendWithMessageOwnership(
-	// 				msg,
-	// 				":x: Cannot edit another user's snippet",
-	// 			);
+		await existingSnippet?.remove();
+		await Snippet.create(data).save();
+		const verb = existingSnippet ? 'Edited' : 'Created';
+		await interaction.editReply(
+			`:white_check_mark: ${verb} snippet \`${id}\``,
+		);
+		console.log(`${verb} snippet ${id} for`, interaction.user);
+	}
 
-	// 		const title = `\`!${id}\`: `;
-	// 		const base = {
-	// 			id,
-	// 			uses: existingSnippet?.uses ?? 0,
-	// 			owner: msg.author.id,
-	// 			title,
-	// 		};
-	// 		let data: Partial<Snippet> | undefined;
-
-	// 		if (source && !linkedMessage) {
-	// 			const referencedSnippet = await Snippet.findOneBy({
-	// 				id: source,
-	// 			});
-	// 			if (!referencedSnippet)
-	// 				return await sendWithMessageOwnership(
-	// 					msg,
-	// 					':x: Second argument must be a valid discord message link or snippet id',
-	// 				);
-	// 			data = {
-	// 				...referencedSnippet,
-	// 				...base,
-	// 				title:
-	// 					base.title +
-	// 					referencedSnippet.title
-	// 						?.split(': ')
-	// 						.slice(1)
-	// 						.join(': '),
-	// 			};
-	// 		} else {
-	// 			const sourceMessage =
-	// 				linkedMessage ?? (await getReferencedMessage(msg));
-	// 			if (!sourceMessage)
-	// 				return await sendWithMessageOwnership(
-	// 					msg,
-	// 					':x: You have to reply or link to a comment to make it a snippet',
-	// 				);
-
-	// 			const description = sourceMessage.content;
-	// 			const referencedEmbed = sourceMessage.embeds[0];
-
-	// 			if (LINK_REGEX.exec(description)?.[0] === description)
-	// 				data = {
-	// 					...base,
-	// 					content: description,
-	// 				};
-	// 			else if (description)
-	// 				data = {
-	// 					...base,
-	// 					description,
-	// 					color: parseInt(BLOCKQUOTE_GREY.slice(1), 16),
-	// 				};
-	// 			else if (referencedEmbed)
-	// 				data = {
-	// 					...base,
-	// 					title: title + (referencedEmbed.title || ''),
-	// 					description: referencedEmbed.description!,
-	// 					color: referencedEmbed.color!,
-	// 					image: referencedEmbed.image?.url,
-	// 					url: referencedEmbed.url!,
-	// 				};
-	// 		}
-
-	// 		if (!data) {
-	// 			return await sendWithMessageOwnership(
-	// 				msg,
-	// 				':x: Cannot generate a snippet from that message',
-	// 			);
-	// 		}
-
-	// 		await existingSnippet?.remove();
-	// 		await Snippet.create(data).save();
-	// 		const verb = existingSnippet ? 'Edited' : 'Created';
-	// 		await sendWithMessageOwnership(
-	// 			msg,
-	// 			`:white_check_mark: ${verb} snippet \`${id}\``,
-	// 		);
-	// 		console.log(`${verb} snippet ${id} for`, msg.author);
-	// 	},
-	// });
-
-	// bot.registerCommand({
-	// 	description: 'Snippet: Delete a snippet you own',
-	// 	aliases: ['delete-snip'],
-	// 	async listener(msg, id) {
-	// 		if (!msg.member) return;
-	// 		const snippet = await Snippet.findOneBy({ id });
-	// 		if (!snippet)
-	// 			return await sendWithMessageOwnership(
-	// 				msg,
-	// 				':x: No snippet found with that id',
-	// 			);
-	// 		if (!bot.isMod(msg.member) && snippet.owner !== msg.author.id)
-	// 			return await sendWithMessageOwnership(
-	// 				msg,
-	// 				":x: Cannot delete another user's snippet",
-	// 			);
-	// 		await snippet.remove();
-	// 		console.log(`Deleted snippet ${id} for`, msg.author);
-	// 		sendWithMessageOwnership(msg, ':white_check_mark: Deleted snippet');
-	// 	},
-	// });
-
-	// async function getMessageFromLink(messageLink: string | undefined) {
-	// 	const messageLinkExec = DISCORD_MESSAGE_LINK_REGEX_ANCHORED.exec(
-	// 		messageLink ?? '',
-	// 	);
-	// 	if (!messageLinkExec) return;
-	// 	const guild = bot.client.guilds.cache.get(messageLinkExec[1]);
-	// 	const channel = guild?.channels.cache.get(messageLinkExec[2]);
-	// 	if (!channel || !(channel instanceof TextChannel)) return;
-	// 	const message = await channel.messages.fetch(messageLinkExec[3]);
-	// 	return message;
-	// }
+	async function deleteSnippet(
+		interaction: ChatInputCommandInteraction<'cached'>,
+	) {
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+		const id = interaction.options.getString('id', true);
+		const snippet = await Snippet.findOneBy({ id });
+		if (!snippet) {
+			await interaction.editReply(':x: No snippet found with that id');
+			return;
+		}
+		if (
+			!bot.isMod(interaction.member) &&
+			snippet.owner !== interaction.user.id
+		) {
+			await interaction.editReply(
+				":x: Cannot delete another user's snippet",
+			);
+			return;
+		}
+		await snippet.remove();
+		console.log(`Deleted snippet ${id} for`, interaction.user);
+		interaction.editReply(':white_check_mark: Deleted snippet');
+	}
 }
 
-// const sanitizeIdPart = (part: string) =>
-// 	part.toLowerCase().replace(/[^\w-]/g, '');
+const sanitizeIdPart = (part: string) =>
+	part.toLowerCase().replace(/[^\w-]/g, '');
 
 const interpretSpecifier = async (
 	sender: User,

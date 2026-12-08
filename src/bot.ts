@@ -7,48 +7,77 @@ import {
 	Interaction,
 	ApplicationCommandType,
 	PermissionFlagsBits,
+	MessageContextMenuCommandInteraction,
+	AutocompleteInteraction,
+	PermissionResolvable,
 } from 'discord.js';
 import { botAdmins, trustedRoleId } from './env.ts';
 
-export interface CommandRegistration<Type extends ApplicationCommandType> {
-	aliases: string[];
-	description: string;
+export type CommandRegistration<Type extends ApplicationCommandType> = {
+	name: string;
 	options?: Type extends ApplicationCommandType.ChatInput
 		? ApplicationCommandOptionData[]
 		: never;
-	type?: Type;
-	listener: (interaction: ChatInputCommandInteraction) => Promise<void>;
-}
+	type: Type;
+	defaultMemberPermissions?: PermissionResolvable;
+	listener: (
+		interaction: Type extends ApplicationCommandType.ChatInput
+			? ChatInputCommandInteraction<'cached'>
+			: Type extends ApplicationCommandType.Message
+				? MessageContextMenuCommandInteraction<'cached'>
+				: never,
+	) => Promise<void>;
+	autocomplete?: (
+		interaction: AutocompleteInteraction<'cached'>,
+	) => Promise<void>;
+} & (Type extends ApplicationCommandType.ChatInput
+	? { description: string }
+	: {});
 
-interface InternalCommand<
-	Type extends ApplicationCommandType,
-> extends CommandRegistration<Type> {
-	admin: boolean;
-}
+type InternalCommand<Type extends ApplicationCommandType> =
+	CommandRegistration<Type> & {
+		admin: boolean;
+	};
 
 type Command =
 	| InternalCommand<ApplicationCommandType.ChatInput>
 	| InternalCommand<ApplicationCommandType.Message>;
 
 export class Bot {
-	commands: Command[] = [];
+	commands: Map<string, Command> = new Map<string, Command>();
 	client: Client<true>;
 
 	constructor(client: Client<true>) {
 		this.client = client;
 		client.on('interactionCreate', interaction => {
-			if (interaction.isChatInputCommand()) {
-				const command = this.getByTrigger(interaction.commandName);
-
-				if (
-					!command ||
-					(command.admin && !this.isAdmin(interaction.user))
-				) {
-					return;
-				}
+			if (
+				!interaction.inCachedGuild() ||
+				!(interaction.isCommand() || interaction.isAutocomplete())
+			)
+				return;
+			const command = this.commands.get(interaction.commandName);
+			if (
+				!command ||
+				(command.admin && !this.isAdmin(interaction.user))
+			) {
+				return;
+			}
+			if (
+				interaction.isChatInputCommand() &&
+				command.type === ApplicationCommandType.ChatInput
+			) {
 				command.listener(interaction).catch(err => {
 					this.client.emit('error', err);
 				});
+			} else if (
+				interaction.isMessageContextMenuCommand() &&
+				command.type === ApplicationCommandType.Message
+			) {
+				command.listener(interaction).catch(err => {
+					this.client.emit('error', err);
+				});
+			} else if (interaction.isAutocomplete()) {
+				command.autocomplete?.(interaction);
 			}
 		});
 	}
@@ -58,16 +87,18 @@ export class Bot {
 			| CommandRegistration<ApplicationCommandType.ChatInput>
 			| CommandRegistration<ApplicationCommandType.Message>,
 	) {
-		this.commands.push({
+		this.commands.set(registration.name, {
 			...registration,
 			admin: false,
 		});
 	}
 
 	registerAdminCommand(
-		registration: CommandRegistration<ApplicationCommandType.ChatInput>,
+		registration:
+			| CommandRegistration<ApplicationCommandType.ChatInput>
+			| CommandRegistration<ApplicationCommandType.Message>,
 	) {
-		this.commands.push({
+		this.commands.set(registration.name, {
 			...registration,
 			admin: true,
 		});
@@ -75,26 +106,16 @@ export class Bot {
 
 	async deployCommands() {
 		await this.client.application.commands.set(
-			this.commands
-				.filter(cmd => !cmd.admin)
-				.flatMap(cmd => cmd.aliases.map(name => ({ name, ...cmd }))),
+			[...this.commands.values()].filter(cmd => !cmd.admin),
 		);
 		await this.client.guilds.cache.first()?.commands.set(
-			this.commands
+			[...this.commands.values()]
 				.filter(cmd => cmd.admin)
-				.flatMap(cmd =>
-					cmd.aliases.map(name => ({
-						name,
-						...cmd,
-						defaultMemberPermissions:
-							PermissionFlagsBits.Administrator,
-					})),
-				),
+				.map(cmd => ({
+					...cmd,
+					defaultMemberPermissions: PermissionFlagsBits.Administrator,
+				})),
 		);
-	}
-
-	getByTrigger(trigger: string): Command | undefined {
-		return this.commands.find(cmd => cmd.aliases.includes(trigger));
 	}
 
 	isMod(member: GuildMember | null) {
